@@ -1,0 +1,1116 @@
+{
+  "name": "AI Receipt & PDF Archive to IRS Schedule C Tax Ledger (Dedup + CPA Alerts + Weekly Digest)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. 5-Minute Setup & Credentials Checklist\n\n**Connect these n8n credentials before activating:**\n- **Gmail OAuth2**: `Gmail Receipt Trigger`, `Send Weekly Tax Digest Email`, `Send Error Alert Email`\n- **Google Drive OAuth2**: `Archive Receipt PDF to Google Drive` (replace `YOUR_GOOGLE_DRIVE_ARCHIVE_FOLDER_ID`)\n- **OpenAI API**: `OpenAI Structured Receipt Extractor` (`gpt-4o-mini`, <$0.001/receipt — swappable to Gemini)\n- **Google Sheets OAuth2**: Replace `YOUR_GOOGLE_SHEET_ID` in all 4 Sheets nodes\n- **Slack Bot Token**: Replace `YOUR_SLACK_REVIEW_CHANNEL_ID`, `YOUR_SLACK_CPA_CHANNEL_ID`, `YOUR_SLACK_ALERT_CHANNEL_ID` *(or disable Slack nodes if email-only)*\n\n**Required Google Sheet Tabs & Row 1 Headers:**\n1. **`Schedule_C_Ledger`**: `Date | Quarter | Vendor | Gross USD | Deductible USD | Schedule C Line | Meals 50% Applied | Invoice No | Payment Method | Confidence | Audit Flag | Drive Archive Link | Dedup Fingerprint`\n2. **`Manual_Review_Queue`**: `Date | Vendor | Gross USD | Schedule C Line | Confidence | Audit Notes | Source Ref | Drive Archive Link | Status`",
+        "height": 360,
+        "width": 1240,
+        "color": 5
+      },
+      "id": "d2v20001-1001-4000-8000-000000000001",
+      "name": "Sticky Note - 1. Setup & Credentials Checklist",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -520
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Dual Email / PDF Ingestion & Drive Archiving\n\n- **Gmail Receipt Trigger** polls every 5 min for receipts/invoices and downloads attachments (`attachment_*`).\n- **IF Has PDF Attachment** branches automatically:\n  - **TRUE (PDF)**: Extracts full PDF text (`Extract PDF Receipt Text`) & archives the original PDF into Google Drive for 7-year IRS audit retention.\n  - **FALSE (Email Body)**: Normalizes clean plain-text body fields via Edit Fields (`Set`).\n- **Merge Receipt Payload** unifies both channels before AI parsing.",
+        "height": 760,
+        "width": 1240,
+        "color": 4
+      },
+      "id": "d2v20002-1002-4000-8000-000000000002",
+      "name": "Sticky Note - 2. Dual Ingestion & Drive Archive",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. AI Classification, IRS Line 24b 50% Meals & Confidence Gate\n\n- **OpenAI Structured Receipt Extractor** returns strict JSON (`date`, `vendor`, `amount_usd`, `invoice_no`, `irs_schedule_c_category`, `meals_50pct_flag`, `confidence_score`, `audit_notes`).\n- **Parse JSON & IRS Line 24b 50% Meals Engine** enforces deterministic JS tax math (50% cap on Line 24b Meals), normalizes ISO dates & quarters, computes a 64-bit FNV-1a composite fingerprint, and tags audit flags.\n- **IF Low AI Confidence (<0.80)** routes ambiguous items to `Manual_Review_Queue` + Slack so bad AI guesses never pollute your tax ledger.",
+        "height": 760,
+        "width": 1260,
+        "color": 6
+      },
+      "id": "d2v20003-1003-4000-8000-000000000003",
+      "name": "Sticky Note - 3. AI Extraction & Confidence Gate",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        500,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Composite Deduplication Gate & High-Value (>=$500) CPA Audit Watchdog\n\n- **Lookup Existing Fingerprint** queries `Schedule_C_Ledger` by `Dedup Fingerprint` (`alwaysOutputData: true` guarantees unique receipts keep flowing).\n- **IF Duplicate Receipt?** blocks duplicate invoices/re-forwarded emails (`Skip Duplicate (Summary)`) so you NEVER double-claim a tax deduction.\n- **Append Row to IRS Schedule C Ledger** records audit-ready numbers + Google Drive PDF link.\n- **IF High-Value Expense (>= $500)** fires an instant **Slack CPA Audit Alert** for large purchases requiring substantiation.",
+        "height": 760,
+        "width": 1480,
+        "color": 2
+      },
+      "id": "d2v20004-1004-4000-8000-000000000004",
+      "name": "Sticky Note - 4. Dedup & CPA Audit Watchdog",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Automated Monday 8 AM Weekly Tax Savings Digest\n\n- Runs on a parallel schedule every **Monday at 08:00**.\n- Reads `Schedule_C_Ledger`, filters the trailing 7 days, groups deductions by official **IRS Schedule C Line**, highlights `>=$500` expenses & 50% Meals adjustments, and calculates **Est. 28% Tax Savings**.\n- Emails an executive weekly summary directly to `YOUR_FINANCE_EMAIL`.",
+        "height": 580,
+        "width": 1240,
+        "color": 1
+      },
+      "id": "d2v20005-1005-4000-8000-000000000005",
+      "name": "Sticky Note - 5. Monday Weekly Tax Digest",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. Production Error Monitoring (+ Full 3-Workflow Pro Finance Suite)\n\n- **Error Trigger** + **Format Error Context** diagnoses auth/quota/sheet failures with a suggested fix and alerts both **Email** & **Slack**.\n- *Need automated **Stripe + PayPal Monthly P&L Watchdog** (margin-drop & refund-spike CFO alerts) plus a **3-Stage Overdue Client Invoice Chaser**? Explore the complete 3-workflow Pro Suite:* `https://www.creem.io/product/prod_6a2LydRfBrPitvNpvg2LMZ`",
+        "height": 580,
+        "width": 1260,
+        "color": 3
+      },
+      "id": "d2v20006-1006-4000-8000-000000000006",
+      "name": "Sticky Note - 6. Error Monitoring & Pro Suite",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        500,
+        740
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 5,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "subject:(receipt OR invoice OR order OR billing) -in:sent"
+        },
+        "options": {
+          "dataPropertyAttachmentsPrefixName": "attachment_",
+          "downloadAttachments": true
+        }
+      },
+      "id": "d2v20007-2001-4000-8000-000000000007",
+      "name": "Gmail Receipt Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -720,
+        320
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail Account (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-has-pdf-attachment",
+              "leftValue": "={{ Object.values($binary || {}).some((b) => /pdf/i.test(b.mimeType || '') || /\\.pdf$/i.test(b.fileName || '')) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d2v20008-2002-4000-8000-000000000008",
+      "name": "IF Has PDF Attachment",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -460,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "={{ Object.keys($binary || {}).find((k) => /pdf/i.test($binary[k]?.mimeType || '') || /\\.pdf$/i.test($binary[k]?.fileName || '')) || 'attachment_0' }}",
+        "options": {
+          "joinPages": true
+        }
+      },
+      "id": "d2v20009-2003-4000-8000-000000000009",
+      "name": "Extract PDF Receipt Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        -180,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "inputDataFieldName": "={{ Object.keys($binary || {}).find((k) => /pdf/i.test($binary[k]?.mimeType || '') || /\\.pdf$/i.test($binary[k]?.fileName || '')) || 'attachment_0' }}",
+        "name": "={{ ($('Gmail Receipt Trigger').item.json.date ? new Date($('Gmail Receipt Trigger').item.json.date).toISOString().slice(0, 10) : $now.toFormat('yyyy-MM-dd')) + '_' + String($('Gmail Receipt Trigger').item.json.subject || 'receipt').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) + '.pdf' }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_DRIVE_ARCHIVE_FOLDER_ID",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "d2v20010-2004-4000-8000-000000000010",
+      "name": "Archive Receipt PDF to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        40,
+        180
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "YOUR_GOOGLE_DRIVE_CREDENTIAL_ID",
+          "name": "Google Drive (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "set-source-channel",
+              "name": "source_channel",
+              "value": "Gmail Email Body",
+              "type": "string"
+            },
+            {
+              "id": "set-source-ref",
+              "name": "source_ref",
+              "value": "={{ $json.from?.text || $json.headers?.from || $json.subject || 'Gmail Receipt' }}",
+              "type": "string"
+            },
+            {
+              "id": "set-subject-or-file",
+              "name": "subject_or_file",
+              "value": "={{ $json.subject || 'Email Receipt' }}",
+              "type": "string"
+            },
+            {
+              "id": "set-received-date",
+              "name": "received_date",
+              "value": "={{ $json.date || $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "set-drive-link",
+              "name": "drive_link",
+              "value": "N/A (Email Body Only)",
+              "type": "string"
+            },
+            {
+              "id": "set-raw-text",
+              "name": "raw_text",
+              "value": "={{ String($json.text || $json.snippet || 'No email body text available').replace(/\\s+/g, ' ').trim().slice(0, 8000) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d2v20011-2005-4000-8000-000000000011",
+      "name": "Normalize Email Body Text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -60,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      },
+      "id": "d2v20012-2006-4000-8000-000000000012",
+      "name": "Merge Receipt Payload",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        260,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are a senior US CPA bookkeeping extractor specializing in IRS Schedule C (Form 1040) tax categorization for sole proprietors and single-member LLCs. Return ONLY a strict JSON object with these exact keys: date (YYYY-MM-DD), vendor (clean merchant name string), amount_usd (number, total paid converted or stated in USD), currency_original (3-letter ISO currency code such as USD, EUR, GBP), invoice_no (string, empty string if absent), irs_schedule_c_category (MUST be one of: 'Line 8 - Advertising', 'Line 9 - Car & Truck', 'Line 11 - Contract Labor', 'Line 15 - Insurance', 'Line 17 - Legal & Professional', 'Line 18 - Office Expense', 'Line 20b - Rent/Lease', 'Line 22 - Supplies', 'Line 24a - Travel', 'Line 24b - Meals (50%)', 'Line 25 - Utilities', 'Line 27a - Software & Subscriptions', 'Line 27a - Other Expenses'), meals_50pct_flag (boolean, true ONLY for business meals subject to the IRS Line 24b 50% limit), payment_method (string: 'Credit Card', 'ACH', 'Debit Card', 'PayPal', or 'Unknown'), confidence_score (number 0.00 to 1.00; return below 0.80 if the email is promotional, missing a clear total, or ambiguous), audit_notes (concise 1-sentence justification for the category or reason for low confidence). Never include markdown fences or extra prose."
+            },
+            {
+              "role": "user",
+              "content": "=Extract IRS Schedule C bookkeeping fields from this receipt:\n\nSource Channel: {{ $json.source_channel || 'Gmail PDF Attachment' }}\nSender / Reference: {{ $json.source_ref || $('Gmail Receipt Trigger').item.json.from?.text || $('Gmail Receipt Trigger').item.json.headers?.from || 'Unknown Sender' }}\nSubject / File: {{ $json.subject_or_file || $json.name || $('Gmail Receipt Trigger').item.json.subject || 'Receipt' }}\nReceived Date: {{ $json.received_date || $('Gmail Receipt Trigger').item.json.date || '' }}\nDrive Archive Link: {{ $json.drive_link || $json.webViewLink || 'N/A (Email Body Only)' }}\n\nReceipt Text:\n{{ ($json.raw_text || $('Extract PDF Receipt Text').item.json.text || $('Gmail Receipt Trigger').item.json.text || '').slice(0, 8000) }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "options": {
+          "temperature": 0.1
+        }
+      },
+      "id": "d2v20013-2007-4000-8000-000000000013",
+      "name": "OpenAI Structured Receipt Extractor",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        580,
+        300
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "YOUR_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI API (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Parse OpenAI structured JSON, enforce IRS Schedule C Line 24b 50% Meals math,\n// generate deterministic composite dedup fingerprint (FNV-1a 64-bit), and compute audit flags.\n\nfunction fnv1aFingerprint(input) {\n  let h1 = 0x811c9dc5;\n  let h2 = 0x01000193;\n  for (let idx = 0; idx < input.length; idx++) {\n    const code = input.charCodeAt(idx);\n    h1 ^= code;\n    h1 = Math.imul(h1, 0x01000193);\n    h2 ^= (code + idx);\n    h2 = Math.imul(h2, 0x85ebca6b);\n  }\n  const part1 = (h1 >>> 0).toString(16).padStart(8, '0');\n  const part2 = (h2 >>> 0).toString(16).padStart(8, '0');\n  return 'fp_' + part1 + part2;\n}\n\nfunction getFiscalQuarter(isoDate) {\n  const month = Number(String(isoDate).slice(5, 7)) || 1;\n  if (month <= 3) return 'Q1';\n  if (month <= 6) return 'Q2';\n  if (month <= 9) return 'Q3';\n  return 'Q4';\n}\n\nlet mergedItems = [];\ntry {\n  mergedItems = $('Merge Receipt Payload').all();\n} catch {\n  mergedItems = [];\n}\n\nlet gmailItems = [];\ntry {\n  gmailItems = $('Gmail Receipt Trigger').all();\n} catch {\n  gmailItems = [];\n}\n\nconst VALID_LINES = [\n  'Line 8 - Advertising',\n  'Line 9 - Car & Truck',\n  'Line 11 - Contract Labor',\n  'Line 15 - Insurance',\n  'Line 17 - Legal & Professional',\n  'Line 18 - Office Expense',\n  'Line 20b - Rent/Lease',\n  'Line 22 - Supplies',\n  'Line 24a - Travel',\n  'Line 24b - Meals (50%)',\n  'Line 25 - Utilities',\n  'Line 27a - Software & Subscriptions',\n  'Line 27a - Other Expenses'\n];\n\nconst aiItems = $input.all();\nconst results = [];\n\nfor (let i = 0; i < aiItems.length; i++) {\n  const rawOutput = aiItems[i].json || {};\n  const content = rawOutput?.message?.content ?? rawOutput?.text ?? rawOutput;\n\n  let parsed = {};\n  let parseFailed = false;\n  if (typeof content === 'string') {\n    try {\n      const cleaned = content.replace(/^```json\\s*/i, '').replace(/^```\\s*/i, '').replace(/```$/i, '').trim();\n      parsed = JSON.parse(cleaned);\n    } catch {\n      parseFailed = true;\n      parsed = {};\n    }\n  } else if (content && typeof content === 'object') {\n    parsed = content;\n  } else {\n    parseFailed = true;\n  }\n\n  // Normalize ISO date (YYYY-MM-DD)\n  let isoDate = String(parsed.date || '').trim();\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(isoDate)) {\n    const fallback = new Date(isoDate || Date.now());\n    isoDate = Number.isNaN(fallback.getTime())\n      ? new Date().toISOString().slice(0, 10)\n      : fallback.toISOString().slice(0, 10);\n  }\n\n  // Normalize Gross USD\n  const rawAmt = typeof parsed.amount_usd === 'string'\n    ? parsed.amount_usd.replace(/[^0-9.-]/g, '')\n    : parsed.amount_usd;\n  const grossUsd = Math.max(0, Math.round((Number(rawAmt) || 0) * 100) / 100);\n\n  // Normalize vendor & invoice number\n  const vendor = String(parsed.vendor || 'Unknown Vendor').replace(/\\s+/g, ' ').trim();\n  const invoiceNo = String(parsed.invoice_no || '').trim() || 'N/A';\n  const paymentMethod = String(parsed.payment_method || 'Unknown').trim();\n  const currencyOriginal = String(parsed.currency_original || 'USD').trim().toUpperCase();\n\n  // Normalize Schedule C Line + deterministic IRS Line 24b 50% Meals math\n  let category = String(parsed.irs_schedule_c_category || 'Line 27a - Other Expenses').trim();\n  if (!VALID_LINES.includes(category)) {\n    category = 'Line 27a - Other Expenses';\n  }\n  const isMeals50 = Boolean(parsed.meals_50pct_flag) || /24b|meal/i.test(category);\n  const finalLine = isMeals50 ? 'Line 24b - Meals (50%)' : category;\n  const deductibleUsd = isMeals50\n    ? Math.round(grossUsd * 0.5 * 100) / 100\n    : grossUsd;\n\n  // Confidence score with deterministic safety penalties\n  let confidence = Number(parsed.confidence_score);\n  if (Number.isNaN(confidence)) confidence = 0.75;\n  confidence = Math.min(1, Math.max(0, Math.round(confidence * 100) / 100));\n  if (parseFailed) confidence = Math.min(confidence, 0.25);\n  if (grossUsd <= 0 || vendor === 'Unknown Vendor') confidence = Math.min(confidence, 0.55);\n\n  // Composite deduplication key & FNV-1a fingerprint hash\n  const vendorSlug = vendor.toLowerCase().replace(/[^a-z0-9]+/g, '');\n  const compositeKey = invoiceNo !== 'N/A'\n    ? vendorSlug + '|' + invoiceNo.toLowerCase() + '|' + grossUsd.toFixed(2)\n    : vendorSlug + '|' + isoDate + '|' + grossUsd.toFixed(2);\n  const dedupFingerprint = fnv1aFingerprint(compositeKey);\n\n  // Determine Audit Flag\n  const auditFlags = [];\n  if (confidence < 0.8) auditFlags.push('LOW_CONFIDENCE');\n  if (grossUsd >= 500) auditFlags.push('HIGH_VALUE_500_PLUS');\n  if (isMeals50) auditFlags.push('MEALS_50PCT_CAP');\n  if (currencyOriginal !== 'USD') auditFlags.push('FX_' + currencyOriginal);\n  const auditFlagLabel = auditFlags.length > 0 ? auditFlags.join(' | ') : 'STANDARD';\n\n  // Resolve ingestion metadata safely from merged item or Gmail trigger\n  const merged = mergedItems[i]?.json || {};\n  const gmail = gmailItems[i]?.json || {};\n  const driveLink = merged.drive_link || merged.webViewLink || 'N/A (Email Body Only)';\n  const sourceChannel = merged.source_channel || (merged.webViewLink ? 'Gmail PDF Attachment' : 'Gmail Email Body');\n  const sourceRef = String(\n    merged.source_ref || gmail.from?.text || gmail.headers?.from || gmail.subject || 'Gmail Receipt'\n  ).slice(0, 160);\n  const auditNotes = parseFailed\n    ? 'AI output could not be parsed as valid JSON; routed to manual review.'\n    : String(parsed.audit_notes || 'Auto-classified via Schedule C rules.').slice(0, 240);\n\n  results.push({\n    json: {\n      confidence_score: confidence,\n      is_low_confidence: confidence < 0.8,\n      is_high_value: grossUsd >= 500,\n      is_meals_50pct: isMeals50,\n      composite_key: compositeKey,\n      'Date': isoDate,\n      'Quarter': getFiscalQuarter(isoDate),\n      'Vendor': vendor,\n      'Gross USD': grossUsd,\n      'Deductible USD': deductibleUsd,\n      'Schedule C Line': finalLine,\n      'Meals 50% Applied': isMeals50 ? 'YES' : 'NO',\n      'Invoice No': invoiceNo,\n      'Payment Method': paymentMethod,\n      'Confidence': confidence,\n      'Audit Flag': auditFlagLabel,\n      'Audit Notes': auditNotes,\n      'Source Channel': sourceChannel,\n      'Source Ref': sourceRef,\n      'Drive Archive Link': driveLink,\n      'Dedup Fingerprint': dedupFingerprint\n    }\n  });\n}\n\nreturn results;\n"
+      },
+      "id": "d2v20014-2008-4000-8000-000000000014",
+      "name": "Parse JSON & IRS Line 24b 50% Meals Engine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-low-confidence",
+              "leftValue": "={{ Number($json.confidence_score ?? 0) }}",
+              "rightValue": 0.8,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d2v20015-2009-4000-8000-000000000015",
+      "name": "IF Low AI Confidence (<0.80)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Manual_Review_Queue",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $json['Date'] }}",
+            "Vendor": "={{ $json['Vendor'] }}",
+            "Gross USD": "={{ $json['Gross USD'] }}",
+            "Schedule C Line": "={{ $json['Schedule C Line'] }}",
+            "Confidence": "={{ $json['Confidence'] }}",
+            "Audit Notes": "={{ $json['Audit Notes'] }}",
+            "Source Ref": "={{ $json['Source Ref'] }}",
+            "Drive Archive Link": "={{ $json['Drive Archive Link'] }}",
+            "Status": "Needs Review"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "d2v20016-2010-4000-8000-000000000016",
+      "name": "Append to Manual Review Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1340,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_REVIEW_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=:mag: *Receipt Needs Manual Review (Low AI Confidence)*\n*Vendor:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Vendor'] }}\n*Date:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Date'] }}\n*Gross USD:* ${{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Gross USD'] }}\n*Suggested Line:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Schedule C Line'] }}\n*AI Confidence:* {{ Math.round(Number($('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Confidence'] || 0) * 100) }}%\n*AI Notes:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Audit Notes'] }}\n*Drive Link:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Drive Archive Link'] }}\n_Logged to `Manual_Review_Queue` tab in Google Sheets._",
+        "otherOptions": {}
+      },
+      "id": "d2v20017-2011-4000-8000-000000000017",
+      "name": "Slack Manual Review Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        480
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Schedule_C_Ledger",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Dedup Fingerprint",
+              "lookupValue": "={{ $json['Dedup Fingerprint'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "id": "d2v20018-2012-4000-8000-000000000018",
+      "name": "Lookup Existing Fingerprint in Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1900,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-is-duplicate",
+              "leftValue": "={{ Boolean($json['Dedup Fingerprint']) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d2v20019-2013-4000-8000-000000000019",
+      "name": "IF Duplicate Receipt?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2180,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dup-status",
+              "name": "status",
+              "value": "SKIPPED_DUPLICATE",
+              "type": "string"
+            },
+            {
+              "id": "dup-fingerprint",
+              "name": "dedup_fingerprint",
+              "value": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Dedup Fingerprint'] }}",
+              "type": "string"
+            },
+            {
+              "id": "dup-vendor",
+              "name": "vendor",
+              "value": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Vendor'] }}",
+              "type": "string"
+            },
+            {
+              "id": "dup-amount",
+              "name": "gross_usd",
+              "value": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Gross USD'] }}",
+              "type": "number"
+            },
+            {
+              "id": "dup-reason",
+              "name": "summary",
+              "value": "Duplicate receipt fingerprint already exists in Schedule_C_Ledger. Skipped to prevent double-claiming IRS deduction.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d2v20020-2014-4000-8000-000000000020",
+      "name": "Skip Duplicate (Summary)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2460,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Schedule_C_Ledger",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Date'] }}",
+            "Quarter": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Quarter'] }}",
+            "Vendor": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Vendor'] }}",
+            "Gross USD": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Gross USD'] }}",
+            "Deductible USD": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Deductible USD'] }}",
+            "Schedule C Line": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Schedule C Line'] }}",
+            "Meals 50% Applied": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Meals 50% Applied'] }}",
+            "Invoice No": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Invoice No'] }}",
+            "Payment Method": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Payment Method'] }}",
+            "Confidence": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Confidence'] }}",
+            "Audit Flag": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Audit Flag'] }}",
+            "Drive Archive Link": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Drive Archive Link'] }}",
+            "Dedup Fingerprint": "={{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Dedup Fingerprint'] }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "d2v20021-2015-4000-8000-000000000021",
+      "name": "Append Row to IRS Schedule C Ledger",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2460,
+        220
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-high-value-500",
+              "leftValue": "={{ Number($('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Gross USD'] || 0) }}",
+              "rightValue": 500,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d2v20022-2016-4000-8000-000000000022",
+      "name": "IF High-Value Expense (>= $500)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2740,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CPA_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=:shield: *CPA High-Value Expense Audit Alert (>= $500)*\n*Vendor:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Vendor'] }}\n*Date:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Date'] }} ({{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Quarter'] }})\n*Gross USD:* ${{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Gross USD'] }}\n*Deductible USD:* ${{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Deductible USD'] }}\n*Schedule C Line:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Schedule C Line'] }}\n*Invoice No:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Invoice No'] }}\n*Audit Flag:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Audit Flag'] }}\n*Drive PDF Archive:* {{ $('Parse JSON & IRS Line 24b 50% Meals Engine').item.json['Drive Archive Link'] }}\n_Verify receipt substantiation & Section 179 / capitalization treatment if equipment._",
+        "otherOptions": {}
+      },
+      "id": "d2v20023-2017-4000-8000-000000000023",
+      "name": "Slack CPA Audit Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        3040,
+        220
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "d2v20024-2018-4000-8000-000000000024",
+      "name": "Monday 8 AM Weekly Digest Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -700,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Schedule_C_Ledger",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "id": "d2v20025-2019-4000-8000-000000000025",
+      "name": "Read Trailing 7-Day Ledger Rows",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -400,
+        1040
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Aggregate trailing 7-day IRS Schedule C rows & calculate estimated 28% blended tax savings.\nconst rows = $input.all().map((item) => item.json || {});\nconst now = new Date();\nconst cutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);\nconst periodStart = cutoff.toISOString().slice(0, 10);\nconst periodEnd = now.toISOString().slice(0, 10);\n\nlet grossTotal = 0;\nlet deductibleTotal = 0;\nlet receiptCount = 0;\nlet highValueCount = 0;\nlet mealsCount = 0;\nconst byCategory = {};\nconst recentExpenses = [];\n\nfor (const row of rows) {\n  if (!row['Date'] || !row['Vendor']) continue;\n  const parsedDate = new Date(row['Date']);\n  if (Number.isNaN(parsedDate.getTime()) || parsedDate < cutoff) continue;\n\n  const gross = Math.round((Number(row['Gross USD']) || 0) * 100) / 100;\n  const ded = Math.round((Number(row['Deductible USD']) || 0) * 100) / 100;\n  const line = String(row['Schedule C Line'] || 'Line 27a - Other Expenses').trim();\n  const isMeals = String(row['Meals 50% Applied'] || '').toUpperCase() === 'YES' || /24b|meal/i.test(line);\n\n  grossTotal += gross;\n  deductibleTotal += ded;\n  receiptCount += 1;\n  if (gross >= 500) highValueCount += 1;\n  if (isMeals) mealsCount += 1;\n\n  byCategory[line] = (byCategory[line] || 0) + ded;\n  recentExpenses.push({\n    date: String(row['Date']),\n    vendor: String(row['Vendor']),\n    gross,\n    deductible: ded,\n    line\n  });\n}\n\ngrossTotal = Math.round(grossTotal * 100) / 100;\ndeductibleTotal = Math.round(deductibleTotal * 100) / 100;\nconst nonDeductibleDiff = Math.round((grossTotal - deductibleTotal) * 100) / 100;\nconst estTaxSavings28 = Math.round(deductibleTotal * 0.28 * 100) / 100;\n\nconst categoryLines = Object.entries(byCategory)\n  .sort((a, b) => b[1] - a[1])\n  .map(([cat, amt]) => '- ' + cat + ': $' + amt.toFixed(2))\n  .join('\\n') || '- No deductible receipts logged in the trailing 7 days.';\n\nconst topExpensesLines = recentExpenses\n  .sort((a, b) => b.gross - a.gross)\n  .slice(0, 5)\n  .map((e, idx) => (idx + 1) + '. ' + e.date + ' | ' + e.vendor + ' — $' + e.gross.toFixed(2) + ' gross ($' + e.deductible.toFixed(2) + ' deductible, ' + e.line + ')')\n  .join('\\n') || '- None recorded this week.';\n\nreturn [{\n  json: {\n    period_start: periodStart,\n    period_end: periodEnd,\n    receipt_count: receiptCount,\n    high_value_count: highValueCount,\n    meals_50pct_count: mealsCount,\n    gross_total_usd: grossTotal.toFixed(2),\n    deductible_total_usd: deductibleTotal.toFixed(2),\n    non_deductible_meals_usd: nonDeductibleDiff.toFixed(2),\n    est_tax_savings_28pct_usd: estTaxSavings28.toFixed(2),\n    category_breakdown: categoryLines,\n    top_expenses: topExpensesLines\n  }\n}];\n"
+      },
+      "id": "d2v20026-2020-4000-8000-000000000026",
+      "name": "Aggregate Schedule C Totals & Est. 28% Tax Savings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -100,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_FINANCE_EMAIL",
+        "subject": "=Weekly IRS Schedule C Tax Digest ({{ $json.period_start }} to {{ $json.period_end }}) — ${{ $json.est_tax_savings_28pct_usd }} Est. Tax Saved",
+        "emailType": "text",
+        "message": "=Weekly IRS Schedule C Tax Savings Digest\nPeriod: {{ $json.period_start }} to {{ $json.period_end }}\n========================================\n\nSummary Metrics:\n- Verified Receipts Logged: {{ $json.receipt_count }}\n- High-Value Expenses (>=$500): {{ $json.high_value_count }}\n- Line 24b Meals Receipts (50% Cap): {{ $json.meals_50pct_count }}\n- Gross Business Spend: ${{ $json.gross_total_usd }}\n- IRS Deductible Total: ${{ $json.deductible_total_usd }}\n- Non-Deductible 50% Meals Portion: ${{ $json.non_deductible_meals_usd }}\n- Est. Tax Savings (28% Blended Rate): ${{ $json.est_tax_savings_28pct_usd }}\n\nDeductible Breakdown by IRS Schedule C Line:\n{{ $json.category_breakdown }}\n\nTop Expenses This Week:\n{{ $json.top_expenses }}\n\nReminder: Check your Manual_Review_Queue sheet tab for any low-confidence items flagged below 80%.",
+        "options": {}
+      },
+      "id": "d2v20027-2021-4000-8000-000000000027",
+      "name": "Send Weekly Tax Digest Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        200,
+        1040
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail Account (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "d2v20028-2022-4000-8000-000000000028",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        600,
+        1060
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Enrich n8n Error Trigger payload with timestamp, failure diagnostics, and actionable remediation hints.\nconst items = $input.all();\nconst out = [];\n\nfor (const item of items) {\n  const data = item.json || {};\n  const workflowName = data.workflow?.name || 'AI Receipt to IRS Schedule C Ledger (v2)';\n  const workflowId = data.workflow?.id || 'N/A';\n  const executionId = data.execution?.id || 'N/A';\n  const executionUrl = data.execution?.url || 'N/A';\n  const failedNode = data.execution?.lastNodeExecuted || 'Unknown Node';\n  const errorMsg = String(data.execution?.error?.message || 'Unexpected execution failure');\n  const errorStack = String(data.execution?.error?.stack || '').slice(0, 500);\n\n  let suggestedFix = 'Open the n8n execution log to inspect the failed node input payload.';\n  if (/401|403|unauthorized|invalid_grant|token/i.test(errorMsg)) {\n    suggestedFix = 'Re-authenticate the OAuth2/API credential on \"' + failedNode + '\" inside n8n Credentials.';\n  } else if (/429|rate limit|quota/i.test(errorMsg)) {\n    suggestedFix = 'API rate limit or OpenAI billing quota hit. Verify billing credits or increase polling interval.';\n  } else if (/sheet|range|not found|404/i.test(errorMsg)) {\n    suggestedFix = 'Confirm YOUR_GOOGLE_SHEET_ID and tab names (\"Schedule_C_Ledger\" & \"Manual_Review_Queue\") match exactly.';\n  } else if (/json|parse/i.test(errorMsg)) {\n    suggestedFix = 'Inspect upstream receipt text for malformed characters or verify OpenAI JSON Output mode is enabled.';\n  }\n\n  out.push({\n    json: {\n      occurred_at_utc: new Date().toISOString(),\n      workflow_name: workflowName,\n      workflow_id: workflowId,\n      execution_id: executionId,\n      execution_url: executionUrl,\n      failed_node: failedNode,\n      error_message: errorMsg,\n      error_stack: errorStack || 'No stack trace provided.',\n      suggested_fix: suggestedFix\n    }\n  });\n}\n\nreturn out;\n"
+      },
+      "id": "d2v20029-2023-4000-8000-000000000029",
+      "name": "Format Error Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        1060
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_ALERT_EMAIL",
+        "subject": "=[n8n Error] {{ $json.workflow_name }} failed at {{ $json.failed_node }}",
+        "emailType": "text",
+        "message": "=An execution error occurred in your IRS Schedule C Receipt Ledger workflow.\n\nTimestamp (UTC): {{ $json.occurred_at_utc }}\nWorkflow: {{ $json.workflow_name }} (ID: {{ $json.workflow_id }})\nExecution ID: {{ $json.execution_id }}\nFailed Node: {{ $json.failed_node }}\nError Message: {{ $json.error_message }}\nSuggested Fix: {{ $json.suggested_fix }}\nExecution URL: {{ $json.execution_url }}\n\nStack Snippet:\n{{ $json.error_stack }}",
+        "options": {}
+      },
+      "id": "d2v20030-2024-4000-8000-000000000030",
+      "name": "Send Error Alert Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1240,
+        960
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail Account (Connect Yours)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_ALERT_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "=:rotating_light: *n8n Schedule C Workflow Failure*\n*Workflow:* {{ $json.workflow_name }}\n*Failed Node:* `{{ $json.failed_node }}`\n*Error:* {{ $json.error_message }}\n*Suggested Fix:* {{ $json.suggested_fix }}\n*Execution:* {{ $json.execution_url }}\n*Time (UTC):* {{ $json.occurred_at_utc }}",
+        "otherOptions": {}
+      },
+      "id": "d2v20031-2025-4000-8000-000000000031",
+      "name": "Send Error Alert Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        1140
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "YOUR_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot (Connect Yours)"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Receipt Trigger": {
+      "main": [
+        [
+          {
+            "node": "IF Has PDF Attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Has PDF Attachment": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF Receipt Text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize Email Body Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF Receipt Text": {
+      "main": [
+        [
+          {
+            "node": "Archive Receipt PDF to Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive Receipt PDF to Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Merge Receipt Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Email Body Text": {
+      "main": [
+        [
+          {
+            "node": "Merge Receipt Payload",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Receipt Payload": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Structured Receipt Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Structured Receipt Extractor": {
+      "main": [
+        [
+          {
+            "node": "Parse JSON & IRS Line 24b 50% Meals Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse JSON & IRS Line 24b 50% Meals Engine": {
+      "main": [
+        [
+          {
+            "node": "IF Low AI Confidence (<0.80)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Low AI Confidence (<0.80)": {
+      "main": [
+        [
+          {
+            "node": "Append to Manual Review Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lookup Existing Fingerprint in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append to Manual Review Sheet": {
+      "main": [
+        [
+          {
+            "node": "Slack Manual Review Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lookup Existing Fingerprint in Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "IF Duplicate Receipt?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Duplicate Receipt?": {
+      "main": [
+        [
+          {
+            "node": "Skip Duplicate (Summary)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append Row to IRS Schedule C Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Row to IRS Schedule C Ledger": {
+      "main": [
+        [
+          {
+            "node": "IF High-Value Expense (>= $500)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF High-Value Expense (>= $500)": {
+      "main": [
+        [
+          {
+            "node": "Slack CPA Audit Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Monday 8 AM Weekly Digest Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Trailing 7-Day Ledger Rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Trailing 7-Day Ledger Rows": {
+      "main": [
+        [
+          {
+            "node": "Aggregate Schedule C Totals & Est. 28% Tax Savings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Schedule C Totals & Est. 28% Tax Savings": {
+      "main": [
+        [
+          {
+            "node": "Send Weekly Tax Digest Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Context": {
+      "main": [
+        [
+          {
+            "node": "Send Error Alert Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Error Alert Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "22222222-1001-4000-8000-202700000002",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "YOUR_N8N_INSTANCE_ID"
+  },
+  "id": "free-hub-1-v2-advanced-schedule-c",
+  "tags": [
+    {
+      "name": "Finance"
+    },
+    {
+      "name": "IRS Schedule C"
+    },
+    {
+      "name": "AI Bookkeeping"
+    },
+    {
+      "name": "PDF OCR"
+    },
+    {
+      "name": "Tax Automation"
+    }
+  ]
+}

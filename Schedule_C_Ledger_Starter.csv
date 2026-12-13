@@ -1,0 +1,4 @@
+Date,Quarter,Vendor,Gross USD,Deductible USD,Schedule C Line,Meals 50% Applied,Invoice No,Payment Method,Confidence,Audit Flag,Drive Archive Link,Dedup Fingerprint
+2027-01-12,Q1,Vercel Inc.,20.00,20.00,Line 27a - Software & Subscriptions,No,INV-2027-0104,Card,0.98,OK,,fp_a1b2c3d4e5f60001
+2027-01-15,Q1,Sweetgreen Client Lunch,86.40,43.20,Line 24b - Meals (50%),Yes,ORD-88241,Card,0.95,MEALS_50PCT_CAP,,fp_a1b2c3d4e5f60002
+2027-01-22,Q1,Delta Air Lines,612.80,612.80,Line 24a - Travel,No,DL-9948210,Card,0.97,HIGH_VALUE_500_PLUS,https://drive.google.com/file/d/SAMPLE_ARCHIVE_ID/view,fp_a1b2c3d4e5f60003
