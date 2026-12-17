@@ -100,8 +100,8 @@ This workflow is an automated bookkeeping aid for organizing Schedule C records 
 ## More One-Time-Purchase Tools by TaxSnap Tools
 
 Zero recurring subscriptions, 100% local privacy:
-- **[TaxSnap 2027 ($9.99 One-Time)](https://www.creem.io/product/prod_3gtXfpfN5beBrUK0IKm2HB)** — Chrome extension exporting e-commerce & SaaS order histories into IRS Schedule C CSVs.
-- **[TableSnap Pro ($12.90 Lifetime)](https://www.creem.io/product/prod_18Mp5OCYcdDWGoBYEScPYQ)** — One-click HTML/web table exporter to Excel, CSV, JSON, Markdown & SQL for Chrome.
+- **[TaxSnap 2027 — Free Chrome Extension](https://chromewebstore.google.com/detail/gehdmofddcggbokjgepaimkaikabglem)** ([Pro Season Pass $9.99](https://www.creem.io/product/prod_3gtXfpfN5beBrUK0IKm2HB)) — 100% local Chrome extension exporting web receipts & bank CSVs into IRS Schedule C spreadsheets.
+- **[TableSnap Pro — Free Chrome Extension](https://chromewebstore.google.com/detail/gkdlnamndfinmabmgomnhjiplbonckck)** ([Lifetime Pro $12.90](https://www.creem.io/product/prod_18Mp5OCYcdDWGoBYEScPYQ)) — One-click HTML table & CSS grid exporter to Excel (.xlsx), CSV, JSON, and Markdown.
 - **[EAA Audit Pro for Figma ($24 Lifetime)](https://www.creem.io/product/prod_46vGFRvCKkzfptiXSebUch)** — Offline WCAG 2.2 & European Accessibility Act compliance auditor + client PDF reports inside Figma.
 - **[TokenShip AI for Figma ($19 Lifetime)](https://www.creem.io/product/prod_6KpIqnyzGLZXa4L5yXQ96q)** — Export Figma Auto-Layout frames to Tailwind CSS v4 `@theme`, W3C Design Tokens, and Cursor/Claude prompts.
 - **[LocaleGuard Pro for Figma ($19 Lifetime)](https://www.creem.io/product/prod_4UoXf2S8kByQ8li2VECfeX)** — Test German/French/Spanish UI text overflow & round-trip JSON/CSV translations inside Figma.
